@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Among Us — Clone</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- ===================== STARFIELD BACKDROP ===================== -->
+  <canvas id="bg-stars"></canvas>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <section id="main-menu" class="screen active">
+    <div class="panel menu-panel">
+      <h1 class="logo">AMONG<span>US</span></h1>
+      <p class="tagline">web clone</p>
+
+      <label class="field">
+        <span>Name</span>
+        <input id="name-input" type="text" maxlength="12" placeholder="Player" autocomplete="off" />
+      </label>
+
+      <div class="field">
+        <span>Color</span>
+        <div id="color-picker" class="color-picker"><!-- swatches injected --></div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-create" class="btn btn-primary">Create Game</button>
+        <div class="join-row">
+          <input id="join-code-input" type="text" maxlength="6" placeholder="CODE" class="code-input" />
+          <button id="btn-join" class="btn btn-secondary">Join</button>
+        </div>
+      </div>
+
+      <p id="menu-error" class="error-text" role="alert"></p>
+      <p id="conn-status" class="conn-status">connecting…</p>
+    </div>
+  </section>
+
+  <!-- ===================== LOBBY ===================== -->
+  <section id="lobby-screen" class="screen">
+    <div class="lobby-grid">
+      <div class="panel lobby-main">
+        <header class="lobby-header">
+          <div>
+            <h2>Lobby</h2>
+            <p class="room-code">Code: <strong id="room-code-display">------</strong>
+              <button id="btn-copy-code" class="btn-mini" title="Copy code">copy</button>
+            </p>
+          </div>
+          <button id="btn-leave" class="btn btn-ghost">Leave</button>
+        </header>
+
+        <div class="player-count">
+          <span id="player-count">0</span> / <span id="player-max">10</span> players
+        </div>
+
+        <ul id="player-list" class="player-list"><!-- player cards injected --></ul>
+
+        <div class="host-controls" id="host-controls" hidden>
+          <div class="bot-controls">
+            <button id="btn-add-bot" class="btn btn-secondary">+ Add Bot</button>
+            <button id="btn-remove-bot" class="btn btn-secondary">− Remove Bot</button>
+          </div>
+        </div>
+
+        <div class="lobby-footer">
+          <button id="btn-ready" class="btn btn-primary">Ready</button>
+          <button id="btn-start" class="btn btn-start" disabled>Start Game</button>
+        </div>
+      </div>
+
+      <div class="panel lobby-chat">
+        <h3>Lobby Chat</h3>
+        <ul id="lobby-chat-log" class="chat-log"></ul>
+        <form id="lobby-chat-form" class="chat-form">
+          <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Type a message…" autocomplete="off" />
+          <button class="btn btn-secondary" type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== GAME ===================== -->
+  <section id="game-screen" class="screen">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Role reveal splash shown when the game starts -->
+    <div id="role-reveal" class="role-reveal" hidden>
+      <div class="role-card">
+        <p class="role-label">You are</p>
+        <h1 id="role-name">CREWMATE</h1>
+        <p id="role-desc" class="role-desc"></p>
+      </div>
+    </div>
+
+    <!-- HUD overlay — populated by HUD.js (task list, action buttons, alerts) -->
+    <div id="hud" class="hud" hidden></div>
+
+    <!-- Vent navigation buttons (impostor, while vented) -->
+    <div id="vent-nav" class="vent-nav" hidden></div>
+
+    <!-- Banner for short-lived action errors ("No line of sight", etc.) -->
+    <div id="action-toast" class="action-toast" hidden></div>
+
+    <!-- Task mini-games and the sabotage menu mount here -->
+    <div id="overlay-root" class="overlay-root"></div>
+
+    <!-- Meeting / voting overlay (populated by MeetingUI.js) -->
+    <div id="meeting-screen" class="meeting-screen" hidden></div>
+
+    <!-- Game over screen -->
+    <div id="game-over" class="game-over" hidden>
+      <div class="game-over-card">
+        <h1 id="go-title">Victory</h1>
+        <p id="go-sub"></p>
+        <ul id="go-roster" class="go-roster"></ul>
+        <button id="go-back" class="btn btn-primary">Back to Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Socket.io client (served by the socket.io server) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- App entry point (ES modules) -->
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
+
