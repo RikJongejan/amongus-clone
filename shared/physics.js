@@ -5,8 +5,13 @@
 
 import { isWalkableTile } from './skeld.js';
 
-export const PLAYER_HW = 13; // half width  of the collision box
-export const PLAYER_HH = 15; // half height of the collision box
+// Collision box half-extents. Kept under one tile (TILE/2 = 10) so a body can
+// occupy ANY walkable tile centre — this is what lets grid A* paths (which run
+// through tile centres, incl. 2-tile/40px doorways) be physically followable by
+// bots, and it mirrors Among Us where the real hitbox is much smaller than the
+// drawn sprite.
+export const PLAYER_HW = 9;  // half width  of the collision box
+export const PLAYER_HH = 9;  // half height of the collision box
 
 function boxOverlapsRect(x, y, r) {
   return (

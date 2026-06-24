@@ -347,29 +347,44 @@ export class Renderer {
     const radius = engine.effectiveViewRadius;
     const pts = this.los.compute(self.x, self.y, radius, 150);
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    // Build the darkness on a SEPARATE layer and punch the visible polygon out
+    // of *that* layer only, so the bright map underneath stays intact. (Doing
+    // destination-out straight on the main canvas would erase the map too,
+    // which inverts the effect — you'd see nothing where you can see.)
+    if (!this.fog || this.fog.width !== this.canvas.width || this.fog.height !== this.canvas.height) {
+      this.fog = document.createElement('canvas');
+      this.fog.width = this.canvas.width;
+      this.fog.height = this.canvas.height;
+      this.fogCtx = this.fog.getContext('2d');
+    }
+    const f = this.fogCtx;
+    f.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    f.globalCompositeOperation = 'source-over';
+    f.clearRect(0, 0, this.vw, this.vh);
+    f.fillStyle = 'rgba(3,5,12,0.96)';
+    f.fillRect(0, 0, this.vw, this.vh);
 
-    // 1) Lay down darkness over everything.
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(2,4,10,0.94)';
-    ctx.fillRect(0, 0, this.vw, this.vh);
-
-    // 2) Erase the visible polygon, soft toward the edge.
+    // Cut the visible cone out of the darkness (soft toward the edge).
     const sp = cam.worldToScreen(self.x, self.y);
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
+    f.globalCompositeOperation = 'destination-out';
+    f.beginPath();
     pts.forEach((pt, i) => {
       const s = cam.worldToScreen(pt.x, pt.y);
-      if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+      if (i === 0) f.moveTo(s.x, s.y); else f.lineTo(s.x, s.y);
     });
-    ctx.closePath();
-    const grad = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, radius * cam.zoom);
+    f.closePath();
+    const grad = f.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, radius * cam.zoom);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
     grad.addColorStop(0.7, 'rgba(255,255,255,1)');     // full vision out to 70%
     grad.addColorStop(1, 'rgba(255,255,255,0)');       // soft fade to fog at the edge
-    ctx.fillStyle = grad;
-    ctx.fill();
+    f.fillStyle = grad;
+    f.fill();
+    f.globalCompositeOperation = 'source-over';
 
+    // Composite the holed darkness over the (bright) main canvas.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.fog, 0, 0);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 }

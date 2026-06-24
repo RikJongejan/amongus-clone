@@ -217,20 +217,31 @@ export class BotController {
       if (!ai.path || ai.wp >= ai.path.length) { this._clearMove(bot); onArrive?.(); return; }
     }
 
+    // Skip any waypoints we've effectively reached (prevents micro-oscillation
+    // and keeps us aiming a little ahead).
+    while (ai.wp < ai.path.length && dist(bot.x, bot.y, ai.path[ai.wp].x, ai.path[ai.wp].y) <= ARRIVE) ai.wp++;
+    if (ai.wp >= ai.path.length) { this._clearMove(bot); onArrive?.(); return; }
+
+    // Steer straight at the current waypoint using the RAW delta with a small
+    // pixel deadzone — so a "mostly right, a little up" step still presses up
+    // and the bot rounds the corner instead of grinding into the wall.
     const wp = ai.path[ai.wp];
-    let dx = wp.x - bot.x, dy = wp.y - bot.y;
-    if (Math.hypot(dx, dy) <= ARRIVE) { ai.wp++; return; }
-
-    const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-    const dz = 0.35;
+    const dx = wp.x - bot.x, dy = wp.y - bot.y;
+    const th = 2;
     const inp = this.room.inputs.get(bot.id);
-    inp.left = dx < -dz; inp.right = dx > dz; inp.up = dy < -dz; inp.down = dy > dz;
+    inp.left = dx < -th; inp.right = dx > th; inp.up = dy < -th; inp.down = dy > th;
 
-    // Stuck detection: nudge a repath if we aren't making progress.
-    if (Math.hypot(bot.x - ai.lastX, bot.y - ai.lastY) < 1) {
+    // Stuck detection: repath; if still stuck after a few tries, abandon this
+    // goal so the bot picks a fresh destination next think.
+    if (Math.hypot(bot.x - ai.lastX, bot.y - ai.lastY) < 0.8) {
       ai.stuckTimer += dt;
-      if (ai.stuckTimer > 0.6) { this._repath(bot); ai.stuckTimer = 0; }
-    } else ai.stuckTimer = 0;
+      if (ai.stuckTimer > 0.7) {
+        ai.stuckTimer = 0;
+        ai.stuckCount = (ai.stuckCount || 0) + 1;
+        if (ai.stuckCount >= 3) { ai.goal = null; ai.path = []; ai.stuckCount = 0; }
+        else this._repath(bot);
+      }
+    } else { ai.stuckTimer = 0; ai.stuckCount = 0; }
     ai.lastX = bot.x; ai.lastY = bot.y;
   }
 

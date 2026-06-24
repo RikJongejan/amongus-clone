@@ -109,5 +109,24 @@ function newGame(setup) {
   console.log('   meeting result:', endedPayload.ejected ? `ejected ${endedPayload.ejected.name} (${endedPayload.ejected.role})` : 'no one ejected');
 }
 
+// --- 4. Bots navigate long cross-map routes (collision box must fit the grid) ---
+{
+  const routes = [['navigation', 'reactor'], ['shields', 'upperEngine'], ['lowerEngine', 'weapons']];
+  for (const [fromId, toId] of routes) {
+    const room = newGame((room) => {
+      room.players.get('h').role = Role.IMPOSTOR;
+      const bots = [...room.players.values()].filter((p) => p.isBot);
+      bots.forEach((b) => { b.role = Role.CREWMATE; b.tasks = []; });
+      const from = roomCenter(getRoomById(fromId)), to = roomCenter(getRoomById(toId));
+      bots[0].x = from.x; bots[0].y = from.y;
+      bots[0].tasks = [{ id: 't_nav', type: 'wiring', room: toId, x: to.x, y: to.y, done: false }];
+    });
+    const b = [...room.players.values()].find((p) => p.isBot && p.tasks.length);
+    let done = false;
+    for (let i = 0; i < 2000 && !done; i++) { room.lastTick = Date.now() - 50; room.tick(); done = b.tasks[0].done; }
+    assert(done, `crew bot pathfound the long route ${fromId} -> ${toId} without getting wall-stuck`);
+  }
+}
+
 console.log('\n🎉 Step 4 bot AI + meeting/voting logic passed.');
 process.exit(0);
